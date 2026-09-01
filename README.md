@@ -54,24 +54,31 @@ anywhere above (the password field is masked in the screenshot regardless).
    with no file written at all.
 
 An **unattended automation** mode (`MLS-PC.hta?auto`, launched by
-`scriptRes\run_auto.vbs` from Windows Task Scheduler) runs the exact same
+`MLS-PC\scriptRes\run_auto.vbs` from Windows Task Scheduler) runs the exact same
 pipeline against every currently-online machine for last week's data, with
 retries for machines that are briefly offline, then closes itself.
 
-## Repository layout
+`README.md`, `docs/`, and `test-data/` sit at the repo root; the actual
+runnable app is self-contained in the **`MLS-PC/`** subfolder — copy that
+one folder anywhere and it runs as-is (every path it uses is resolved
+relative to its own `.hta`, so nothing needs updating after a move).
 
 ```
-MLS-PC.hta                   the entire app: UI, engine, crypto, everything (~7,500 lines)
-scriptRes/
-  excel_bridge.vbs           out-of-process Excel COM detection (see "Why separate processes")
-  libre_bridge.vbs           out-of-process LibreOffice UNO automation (detect / convert / convert-colored)
-  file_bridge.vbs            copies a remote/UNC/HTTP(S) file to a local temp path (ADODB.Stream fallback path)
-  run_auto.vbs                hidden launcher for ?auto mode, meant to be the Task Scheduler target
-  MLSPC_Config.json          runtime config (git-ignored — see Configuration)
+MLS-PC/                       the actual app — copy this folder as a whole
+  MLS-PC.hta                   the entire app: UI, engine, crypto, everything (~7,500 lines)
+  scriptRes/
+    excel_bridge.vbs           out-of-process Excel COM detection (see "Why separate processes")
+    libre_bridge.vbs           out-of-process LibreOffice UNO automation (detect / convert / convert-colored)
+    file_bridge.vbs            copies a remote/UNC/HTTP(S) file to a local temp path (ADODB.Stream fallback path)
+    run_auto.vbs                hidden launcher for ?auto mode, meant to be the Task Scheduler target
+    MLSPC_Config.json          runtime config (git-ignored — see Configuration)
+  LOGs/                        local staging folder for "read local LOGs folder" mode (git-ignored)
+  output/                      generated reports land here by default (git-ignored)
+  Parola_Master_Setari.txt    plaintext password reference for a live deployment (git-ignored)
 test-data/
-  DemoMachine01/              3 synthetic .nlbd fixtures — see Test data
-LOGs/                        local staging folder for "read local LOGs folder" mode (git-ignored)
-output/                      generated reports land here by default (git-ignored)
+  DemoMachine01/               3 synthetic .nlbd fixtures — see Test data
+docs/screenshots/              README images
+README.md
 ```
 
 ## How it works
@@ -255,7 +262,7 @@ encrypted on the next save, so a plaintext copy never lingers on disk.
 ## Requirements
 
 - Windows with `mshta.exe` (ships with Windows). No install, no build
-  step — open `MLS-PC.hta` directly.
+  step — open `MLS-PC/MLS-PC.hta` directly.
 - `.xlsx` export needs Excel installed (detected automatically); `.ods`
   export needs LibreOffice (detected automatically). Neither is required
   for CSV or the in-app "View Only" mode.
@@ -277,8 +284,8 @@ from the record layout documented above, not copied from a live system.
 ## Demoing it yourself
 
 The screenshots above come from a config that never touches
-`scriptRes/MLSPC_Config.json` in this repo (which doesn't exist here at
-all — it's git-ignored, see [Credentials & what's excluded](#credentials--whats-excluded)):
+`MLS-PC/scriptRes/MLSPC_Config.json` in this repo (which doesn't exist
+here at all — it's git-ignored, see [Credentials & what's excluded](#credentials--whats-excluded)):
 a plaintext legacy config pointing a demo machine straight at
 `test-data/DemoMachine01/` (a local path, so it's "online" with no network
 involved), processed against the August 2026 period to pick up the three
@@ -294,14 +301,14 @@ in the making of this README.
 real machine's location.** Specifically excluded from version control
 (see `.gitignore`):
 
-- `scriptRes/MLSPC_Config.json` — the live, encrypted machine list and
-  user accounts for whatever machine this app is actually installed on.
-  It's regenerated automatically (empty) on first run.
-- `Parola_Master_Setari.txt` — a plaintext password reference kept
+- `MLS-PC/scriptRes/MLSPC_Config.json` — the live, encrypted machine list
+  and user accounts for whatever machine this app is actually installed
+  on. It's regenerated automatically (empty) on first run.
+- `MLS-PC/Parola_Master_Setari.txt` — a plaintext password reference kept
   alongside a live deployment; never read or transcribed anywhere in this
   repo or its documentation.
-- `LOGs/`, `output/` — real shift logs and generated reports from actual
-  runs.
+- `MLS-PC/LOGs/`, `MLS-PC/output/` — real shift logs and generated
+  reports from actual runs.
 
 The master account's password hash **is** present in `MLS-PC.hta`'s
 source (`MASTER_PASSWORD_HASH`, a bare SHA-256 digest) because that's how
