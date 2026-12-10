@@ -22,22 +22,28 @@ scheduled runs).
 
 | | |
 |---|---|
-| ![Dashboard](docs/screenshots/01-dashboard.png) **Dashboard** — fleet status, environment, one-click theme | ![CNC Machines](docs/screenshots/02-cnc-machines.png) **CNC Machines** — configured fleet, live online/offline, per-row Ping |
+| ![Dashboard](docs/screenshots/01-dashboard.png) **Dashboard** — fleet status, last run, environment, one-click theme; the `v1.79` tag next to the name opens the changelog | ![CNC Machines](docs/screenshots/02-cnc-machines.png) **CNC Machines** — configured fleet, live online/offline, per-row Ping |
 | ![Detected files](docs/screenshots/03-process-detected-files.png) **Process → Detected files** — every `.lbd`/`.nlbd` in range, auto-checked | ![Live console](docs/screenshots/09-live-console.png) **Live Console** — the actual per-file extraction narrated line by line |
-| ![Shift utilization](docs/screenshots/04-results-shift-utilization.png) **Results** — RUN/AV0/STOP/STANDBY/SHUTDOWN bars per shift, per day | ![Program totals](docs/screenshots/05-results-program-totals.png) **Results** — per-program work/idle totals across the whole period |
-| ![Day details](docs/screenshots/10-results-day-details.png) **Results → Details** — the same day as a segment-by-segment timeline: exact state transitions and the program active in each | ![Settings engine](docs/screenshots/06-settings-engine.png) **Settings** — sampling interval, thresholds, behavior, automation |
-| ![Settings alarms](docs/screenshots/07-settings-alarms.png) **Settings** — alarm code dictionary, AV0/standby numbers, skip names | ![Add machine](docs/screenshots/08-add-machine.png) **Add machine** — the only thing behind the SuperPower gate on a fresh install |
+| ![Shift utilization](docs/screenshots/04-results-shift-utilization.png) **Results** — RUN/AV0/STOP/STANDBY/SHUTDOWN bars per shift, per day, with the spindle-RPM trace drawn over each day's bar | ![Program totals](docs/screenshots/05-results-program-totals.png) **Results** — per-day summary and per-program work/idle totals across the whole period |
+| ![Day details](docs/screenshots/10-results-day-details.png) **Results → Details** — the same day as a segment-by-segment timeline: exact state transitions and the program active in each | ![Settings engine](docs/screenshots/06-settings-engine.png) **Settings** — themes, file/folder names, sampling interval, thresholds, behavior, automation |
+| ![Settings alarms](docs/screenshots/07-settings-alarms.png) **Settings** — network check method with the "test all methods" table, alarm code dictionary, AV0/standby numbers, skip names | ![Add machine](docs/screenshots/08-add-machine.png) **Add machine** — name, series, log directory and the optional logs archive folder |
+| ![Edit machine](docs/screenshots/11-edit-machine-archive.png) **Edit machine** — an existing machine with its logs archive folder set | |
 
-All screenshots are from the throwaway demo fixture in
-[`test-data/`](#test-data) running under a non-master demo account created
-just for these screenshots — see [Demoing it yourself](#demoing-it-yourself).
-No real machine, network path, or the real SuperPower password appears
-anywhere above (the password field is masked in the screenshot regardless).
+All screenshots are full-screen (1920×1080) captures of the throwaway demo
+fixture in [`test-data/`](#test-data), running from a separate copy of the
+app with its own demo config, under a non-master demo account created just
+for these screenshots — see [Demoing it yourself](#demoing-it-yourself).
+No real machine, network path, live config, or real password appears
+anywhere above.
 
 ## What it does
 
-1. **Configure machines** — name, series, and a log directory (local path
-   or `\\host\share`) per CNC, stored encrypted in `MLSPC_Config.json`.
+1. **Configure machines** — name, series, a log directory (local path
+   or `\\host\share`) and an optional **logs archive folder** per CNC,
+   stored encrypted in `MLSPC_Config.json`. When an archive folder is set,
+   every successful run copies that machine's processed log files there as
+   evidence (an empty field means no copy; a failed copy is logged but never
+   fails the run).
 2. **Select a period** — a month, a week, or a single day, either read live
    from an online machine's own folder or from the app's local `LOGs/`
    staging folder.
@@ -45,7 +51,9 @@ anywhere above (the password field is masked in the screenshot regardless).
    *N* seconds (30s by default) across the full 24h and each sample is
    classified into one of five states; results are aggregated per shift,
    per program, and into a dedupe'd alarm log.
-4. **Review results** — shift-utilization bars, per-program totals, an
+4. **Review results** — shift-utilization bars (with the spindle RPM
+   drawn as a white trace over each day's bar, on one shared scale so a
+   quiet day and a busy day look different), per-program totals, an
    alarm log, and (with "Detailed statistics" on) a per-day **Details**
    drawer breaking that day down into its actual state-transition
    segments — exact start/end time and which program was active in each,
@@ -56,7 +64,16 @@ anywhere above (the password field is masked in the screenshot regardless).
 An **unattended automation** mode (`MLS-PC.hta?auto`, launched by
 `MLS-PC\scriptRes\run_auto.vbs` from Windows Task Scheduler) runs the exact same
 pipeline against every currently-online machine for last week's data, with
-retries for machines that are briefly offline, then closes itself.
+retries for machines that are briefly offline, then closes itself. Its log
+(`MLS-Auto.log`) now opens with an **Engine** line saying whether Excel and
+LibreOffice were detected (and why not, if not) and which output format was
+actually used, so a silent fallback to CSV is explained.
+
+The app version lives in one place in the source (`APP.meta.version`,
+currently **1.79**); the version tag in the top bar is generated from it,
+and clicking it opens a changelog popup built from `APP.meta.changelog`.
+The file header carries maintainer rules: every edit bumps the version by
+0.01 and adds a changelog entry, ES5 only, no CSS variables or grid.
 
 `README.md`, `docs/`, and `test-data/` sit at the repo root; the actual
 runnable app is self-contained in the **`MLS-PC/`** subfolder — copy that
@@ -65,7 +82,7 @@ relative to its own `.hta`, so nothing needs updating after a move).
 
 ```
 MLS-PC/                       the actual app — copy this folder as a whole
-  MLS-PC.hta                   the entire app: UI, engine, crypto, everything (~7,500 lines)
+  MLS-PC.hta                   the entire app: UI, engine, crypto, everything (~8,000 lines, v1.79)
   scriptRes/
     excel_bridge.vbs           out-of-process Excel COM detection (see "Why separate processes")
     libre_bridge.vbs           out-of-process LibreOffice UNO automation (detect / convert / convert-colored)
@@ -74,7 +91,6 @@ MLS-PC/                       the actual app — copy this folder as a whole
     MLSPC_Config.json          runtime config (git-ignored — see Configuration)
   LOGs/                        local staging folder for "read local LOGs folder" mode (git-ignored)
   output/                      generated reports land here by default (git-ignored)
-  Parola_Master_Setari.txt    plaintext password reference for a live deployment (git-ignored)
 test-data/
   DemoMachine01/               3 synthetic .nlbd fixtures — see Test data
 docs/screenshots/              README images
@@ -85,7 +101,7 @@ README.md
 
 ### Machine reachability
 
-Same ping-then-read algorithm as [Mazak Tools](https://github.com/FuzzBC/aerosoft_mztool-showcase)
+The default is the same ping-then-read algorithm as [Mazak Tools](https://github.com/FuzzBC/aerosoft_mztool)
 (this app's `APP.nc` is in fact the origin that Mazak Tools' `APP.net` was
 later ported from): a non-UNC path is online the instant `FolderExists()` says
 so; a UNC path gets a capped `ping.exe -n 1 -w <timeout>` first (default
@@ -94,6 +110,24 @@ by an actual `FolderExists()` on the share. Checked sequentially across
 the fleet, asynchronously via `setInterval` polling of `WshShell.Exec`
 (HTA has no blocking `Sleep`), with a hard-kill if a ping process outlives
 its own timeout.
+
+Because some shop networks block ICMP, **Settings → Network check method**
+now offers five ways to judge a UNC machine online (local and drive-letter
+paths are always just "folder exists"):
+
+| Method | How |
+|---|---|
+| Ping + share folder (default) | ICMP ping, then the share folder must exist |
+| Ping only | ICMP ping only — fastest, says nothing about the share |
+| SMB port 445 + share folder | TCP connect to port 445 from a hidden PowerShell, then the folder must exist — works when ping is blocked |
+| Ping or SMB + share folder | either answers, then the folder must exist — most tolerant |
+| Share folder only | `if exist` in a hidden, time-limited helper, so a dead host can never freeze the app |
+
+A **Test all methods on my machines** button runs every method against
+every configured machine and fills a table with ON/OFF and the time each
+took, so the method can be picked from evidence. The choice applies to
+"Check all online" and to automated runs, and is saved with the other
+settings.
 
 ### Byte-exact binary log reading — `APP.bin`
 
@@ -189,7 +223,7 @@ defeating a determined attacker with the source in hand.
 The same SHA-256 routine hashes the "SuperPower" password gate:
 add/edit/remove machines, Settings, and the developer log all require
 unlocking with either the one built-in master account (full access,
-hash baked into the source, **not** editable from the UI) or a per-user
+**not** editable from the UI) or a per-user
 account with individually granted permissions (machines, automation,
 themes, sampling, thresholds, alarm dictionaries, …) — each stored as just
 that user's password hash, never the plaintext.
@@ -236,6 +270,36 @@ while someone's using it at their desk would silently just refocus the
 existing window and drop the `?auto` argument on the floor, making a
 Task Scheduler run report "success" while quietly doing nothing.
 
+### Run robustness
+
+Several async paths could fire twice (a late timer tick, a LibreOffice
+callback arriving after a timeout) and, in a multi-machine batch, re-queue
+the next machine or write a file twice. Each one now completes exactly
+once: the hidden-process poller, a single run, a batch summary, the
+output copy and each LibreOffice conversion. Other changes along the same
+lines:
+
+- If LibreOffice times out once in a batch, the rest of that batch writes
+  CSV instead of waiting the full timeout again for every machine.
+- The automation retry wait for offline machines runs on the wall clock in
+  short steps, with one timer only, so an early-firing or doubled timer
+  can't start a parallel retry round.
+- Folder creation for the logs and archive folders creates every missing
+  level of the path.
+- The folder browser now uses the new-style dialog with an editable path
+  box, so a `\\host\share` path can be pasted; picking an item with no
+  file-system path (a network place) shows a clear message.
+
+### Light-theme contrast
+
+Light themes compute a darker "ink" version of the accent color (same hue,
+darkened until it reaches a 5:1 contrast ratio against the theme's darkest
+panel) and use it wherever the accent is text: active nav item, selected
+pills, stat values, changelog versions and so on. Fills, borders and
+toggles keep the bright accent. A few leftover pale colors from the dark
+design (console highlights, teal/danger buttons) were also given readable
+light-theme values.
+
 ## Configuration
 
 `MLSPC_Config.json` (encrypted, see above) is written automatically with
@@ -249,10 +313,13 @@ hand-authored. The interesting defaults:
 | `workWithTape` | `true` | Whether `AutoTape` (vs. `AutoMemory`) is the RUN-gate's work-reference signal |
 | `use24hCalc` | `true` | Whether shutdown time is subtracted from the utilization-% denominator |
 | `pingTimeoutMs` | 1000 | `ping.exe -w` wait for the machine online-check |
+| `netCheckMethod` | `pingFolder` | How a machine is judged online: `pingFolder`, `ping`, `smb`, `any` or `folder` (see Machine reachability) |
+| `logsDir` | `LOGs` | Local staging folder: a bare name is created next to the app, a full path (`C:\…` or `\\host\share\…`) is used as is |
 | `autoLockMinutes` | 15 | SuperPower auto-relocks this many minutes after unlock, regardless of activity |
 | `av0Codes` | `[1104, 131, 102]` | Alarm numbers that reclassify a RUN sample as AV0 |
 | `standbyCodes` | `[375]` | Alarm numbers that reclassify a STOP sample as STANDBY |
 | `skipNames` | `["STANDBY", "O9980"]` | Program names excluded from per-program totals (idle/placeholder markers) |
+| `machines[].archiveDir` | empty | Optional per-machine folder that receives a copy of the processed logs after each successful run |
 
 A config file that's still **plain, unencrypted JSON** (starts with `{`) is
 accepted transparently on load — for hand-authoring a fresh config, or
@@ -283,17 +350,19 @@ from the record layout documented above, not copied from a live system.
 
 ## Demoing it yourself
 
-The screenshots above come from a config that never touches
-`MLS-PC/scriptRes/MLSPC_Config.json` in this repo (which doesn't exist
-here at all — it's git-ignored, see [Credentials & what's excluded](#credentials--whats-excluded)):
-a plaintext legacy config pointing a demo machine straight at
-`test-data/DemoMachine01/` (a local path, so it's "online" with no network
-involved), processed against the August 2026 period to pick up the three
-fixture files, and — for the Settings/Add-machine screenshots — a **second,
-throwaway, non-master account** created for the occasion (name "Demo
-Reviewer", a password invented just for that session, full permissions).
-The real built-in master account was never entered or displayed anywhere
-in the making of this README.
+The screenshots above come from a separate copy of the app in a temp
+folder, so no live config was opened or changed (the live one isn't in
+this repo at all — it's git-ignored, see [Credentials & what's excluded](#credentials--whats-excluded)).
+That copy got a fresh plaintext config with one demo machine,
+`DemoMachine01`, pointing at a copy of `test-data/DemoMachine01/` (a local
+path, so it's "online" with no network involved), processed against the
+August 2026 period in "View Only" mode to pick up the three fixture files,
+and — for the Settings and machine-dialog screenshots — a **throwaway,
+non-master account** ("Demo Reviewer", a password invented just for that
+session, full non-master permissions). The temp copy was deleted
+afterwards. To try it yourself, do the same: copy `MLS-PC/` somewhere,
+put a plaintext `scriptRes/MLSPC_Config.json` next to it (any subset of
+the keys above, starting with `{`), and open the `.hta`.
 
 ## Credentials & what's excluded
 
@@ -304,19 +373,9 @@ real machine's location.** Specifically excluded from version control
 - `MLS-PC/scriptRes/MLSPC_Config.json` — the live, encrypted machine list
   and user accounts for whatever machine this app is actually installed
   on. It's regenerated automatically (empty) on first run.
-- `MLS-PC/Parola_Master_Setari.txt` — a plaintext password reference kept
-  alongside a live deployment; never read or transcribed anywhere in this
-  repo or its documentation.
+- Local credentials kept alongside a live deployment.
 - `MLS-PC/LOGs/`, `MLS-PC/output/` — real shift logs and generated
   reports from actual runs.
-
-The master account's password hash **is** present in `MLS-PC.hta`'s
-source (`MASTER_PASSWORD_HASH`, a bare SHA-256 digest) because that's how
-the app itself validates it — the source comment next to it deliberately
-does **not** carry the plaintext password. Treat that hash the way you'd
-treat any password hash: fine to ship with the app, not something to
-publish alongside the plaintext, and worth rotating if this repository's
-visibility ever changes.
 
 ## Credits
 
